@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Bug Tracker</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121933;
+      --muted: #8a93b2;
+      --text: #e9ecf8;
+      --accent: #7c9cff;
+      --accent-2: #9ae6b4;
+      --danger: #ff6b6b;
+      --warn: #ffb020;
+      --ok: #21c084;
+      --border: #2a335a;
+      --shadow: rgba(0, 0, 0, 0.35);
+      --chip-bg: #1a2144;
+      --chip-border: #2b3466;
+      --input-bg: #0e1530;
+      --input-border: #263058;
+      --link: #a4b8ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      background: linear-gradient(120deg, #0a0f23, #0c1430 45%, #0a0f23 100%);
+      color: var(--text);
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tagline { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #1a244a, #132044);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 2px 8px var(--shadow);
+      transition: transform 0.04s ease, box-shadow 0.18s ease, background 0.18s ease;
+      text-decoration: none;
+      user-select: none;
+    }
+    button:hover, .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px var(--shadow); }
+    .btn-primary { border-color: #345; background: linear-gradient(180deg, #2b3d7d, #1d2b57); }
+    .btn-danger { border-color: #522; background: linear-gradient(180deg, #6b1f2a, #4b1620); }
+    .btn-ghost { background: transparent; border-color: var(--chip-border); }
+    .btn-icon { padding: 8px 10px; }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 18px;
+    }
+    @media (min-width: 980px) {
+      .split { grid-template-columns: 320px 1fr; }
+    }
+    .panel {
+      background: radial-gradient(130% 120% at 10% 10%, #141d3d, #0e1530 60%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px var(--shadow);
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-body { padding: 14px 16px 18px; }
+    .panel-body .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 680px) {
+      .panel-body .row.two { grid-template-columns: 1fr 1fr; }
+      .panel-body .row.three { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    label { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; display: block; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input[type="file"] { width: 100%; color: var(--muted); }
+    textarea { min-height: 104px; resize: vertical; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,156,255,0.2);
+    }
+    .input-inline { display: flex; gap: 8px; align-items: center; }
+    .hint { color: var(--muted); font-size: 0.82rem; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .chip {
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      cursor: default;
+    }
+    .muted { color: var(--muted); }
+    .list-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 16px 0;
+    }
+    .search-input {
+      flex: 1 1 280px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .search-input input {
+      background: transparent; border: none; outline: none; color: var(--text); width: 100%;
+    }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { font-weight: 700; color: var(--muted); font-size: 0.85rem; }
+    tr { transition: background 0.2s ease; }
+    tbody tr:hover { background: rgba(124,156,255,0.07); cursor: pointer; }
+    .tight { white-space: nowrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 9px; border-radius: 20px; font-size: 0.78rem;
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+    }
+    .priority-Low { background: #0f2a1c; border-color: #254c3c; color: #aadbbd; }
+    .priority-Medium { background: #2b2b11; border-color: #595932; color: #e5e3ab; }
+    .priority-High { background: #3a2121; border-color: #6f3a3a; color: #f3b0b0; }
+    .priority-Urgent { background: #4b131b; border-color: #8e2b39; color: #ffc8cf; }
+    .status-Open { background: #12223f; border-color: #2b4b90; color: #aecdff; }
+    .status-InProgress { background: #2c2348; border-color: #5e4aa0; color: #c9baff; }
+    .status-Blocked { background: #412022; border-color: #7b3d41; color: #ffc1c4; }
+    .status-Resolved { background: #153728; border-color: #2c6a4d; color: #aee9cb; }
+    .status-Closed { background: #253435; border-color: #4a696b; color: #c4e5e7; }
+    .kbd {
+      border: 1px solid var(--chip-border);
+      background: var(--chip-bg);
+      border-bottom-width: 3px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px 50px;
+      color: var(--muted);
+    }
+    .file-preview {
+      margin-top: 8px;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .file-preview img {
+      max-height: 120px;
+      border-radius: 10px;
+      border: 1px solid var(--chip-border);
+    }
+    .modal {
+      position: fixed; inset: 0; z-index: 50;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(2px);
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 860px;
+      background: radial-gradient(130% 160% at 20% 5%, #141d3d, #0e1530 60%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 18px 44px var(--shadow);
+      overflow: hidden;
+    }
+    .modal-header, .modal-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+    }
+    .modal-footer { border-top: 1px solid var(--border); border-bottom: none; }
+    .modal-body { padding: 14px 16px 20px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 900px) {
+      .detail-grid { grid-template-columns: 1.2fr 0.8fr; }
+    }
+    .muted-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+    .pill {
+      font-size: 0.78rem; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--chip-border);
+      background: var(--chip-bg); color: var(--muted);
+    }
+    footer { padding: 24px; text-align: center; color: var(--muted); }
+    .sr-only { position: absolute;width: 1px;height: 1px;padding: 0;margin: -1px;overflow: hidden;clip: rect(0,0,0,0);white-space: nowrap;border: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>
+          <!-- simple inline icon -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Mini Bug Tracker
+        </h1>
+        <div class="tagline">A lightweight tracker for issues from PDF extraction & accounting workflows.</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnNew">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          New
+        </button>
+        <button class="btn btn-ghost" id="btnExportJSON" title="Export JSON">Export JSON</button>
+        <button class="btn btn-ghost" id="btnExportCSV" title="Export CSV">Export CSV</button>
+        <input type="file" id="importFile" accept=".json" hidden />
+        <button class="btn" id="btnImport" title="Import from JSON">Import</button>
+        <button class="btn btn-danger" id="btnClear" title="Clear local data">Clear</button>
+      </div>
+    </header>
+
+    <section class="split">
+      <!-- Add / Edit form -->
+      <div class="panel" id="formPanel">
+        <div class="panel-header">
+          <div><strong id="formTitle">Add a new issue</strong></div>
+          <div class="hint">Tip: press <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span> to save</div>
+        </div>
+        <div class="panel-body">
+          <form id="issueForm" novalidate>
+            <input type="hidden" id="issueId" />
+            <div class="row">
+              <div>
+                <label for="name">Title</label>
+                <input type="text" id="name" placeholder="Short, descriptive title" required />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label for="description">Description</label>
+                <textarea id="description" placeholder="What happened, what did you expect, how to reproduce?"></textarea>
+              </div>
+            </div>
+            <div class="row two">
+              <div>
+                <label for="client">Client</label>
+                <input type="text" id="client" placeholder="Client / project name" />
+              </div>
+              <div>
+                <label for="date">Date</label>
+                <input type="date" id="date" />
+              </div>
+            </div>
+            <div class="row two">
+              <div>
+                <label for="priority">Priority</label>
+                <select id="priority">
+                  <option>Low</option>
+                  <option>Medium</option>
+                  <option>High</option>
+                  <option>Urgent</option>
+                </select>
+              </div>
+              <div>
+                <label for="status">Status</label>
+                <select id="status">
+                  <option>Open</option>
+                  <option>In Progress</option>
+                  <option>Blocked</option>
+                  <option>Resolved</option>
+                  <option>Closed</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label for="screenshot">Screenshot (optional)</label>
+                <input type="file" id="screenshot" accept="image/*" />
+                <div class="file-preview" id="filePreview">
+                  <img id="imgPreview" alt="screenshot preview" />
+                  <button type="button" class="btn btn-ghost btn-icon" id="btnRemoveScreenshot" title="Remove screenshot">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    Remove
+                  </button>
+                </div>
+                <div class="hint">Images are compressed on save to keep the database small.</div>
+              </div>
+            </div>
+
+            <div class="row two" style="margin-top: 6px;">
+              <button type="submit" class="btn btn-primary">Save</button>
+              <button type="button" class="btn" id="btnReset">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="panel">
+        <div class="panel-header">
+          <div><strong>Issues</strong></div>
+          <div class="chips">
+            <span class="chip">Client</span>
+            <span class="chip">Priority</span>
+            <span class="chip">Status</span>
+            <span class="chip">Date</span>
+          </div>
+        </div>
+        <div class="list-toolbar">
+          <div class="search-input">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M10.5 18a7.5 7.5 0 1 1 5.3-12.8A7.5 7.5 0 0 1 10.5 18Zm8 1.5-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <input id="search" type="text" placeholder="Search title, description, client…" />
+          </div>
+          <select id="filterStatus" title="Filter by status">
+            <option value="">All statuses</option>
+            <option>Open</option>
+            <option>In Progress</option>
+            <option>Blocked</option>
+            <option>Resolved</option>
+            <option>Closed</option>
+          </select>
+          <select id="filterPriority" title="Filter by priority">
+            <option value="">All priorities</option>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+            <option>Urgent</option>
+          </select>
+          <select id="sortBy" title="Sort by">
+            <option value="updatedAt">Last updated</option>
+            <option value="date">Date</option>
+            <option value="priority">Priority</option>
+            <option value="status">Status</option>
+            <option value="client">Client</option>
+          </select>
+        </div>
+        <div class="panel-body table-wrap">
+          <table id="issuesTable" aria-describedby="tableHelp">
+            <thead>
+              <tr>
+                <th class="tight">ID</th>
+                <th>Title</th>
+                <th>Client</th>
+                <th class="tight">Priority</th>
+                <th class="tight">Status</th>
+                <th class="tight">Date</th>
+                <th class="tight">Attachment</th>
+              </tr>
+            </thead>
+            <tbody id="issuesTbody">
+              <!-- rows go here -->
+            </tbody>
+          </table>
+          <div id="emptyState" class="empty-state" style="display:none;">
+            <p>No issues yet.</p>
+            <p class="hint">Add your first issue using the form on the left, or <a href="#" id="addDemo" class="muted-link">insert demo data</a>.</p>
+          </div>
+          <p id="tableHelp" class="sr-only">Click a row to open issue details. Use filters above to narrow results.</p>
+        </div>
+      </div>
+    </section>
+    <footer>
+      Built as a single HTML file. Data is saved to your browser's local storage.
+    </footer>
+  </div>
+
+  <!-- Detail modal -->
+  <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="detailTitle">Issue</strong>
+        <div class="input-inline">
+          <button class="btn" id="btnDuplicate">Duplicate</button>
+          <button class="btn btn-danger" id="btnDelete">Delete</button>
+          <button class="btn btn-ghost" id="btnCloseModal" aria-label="Close">Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div>
+            <div class="chips" style="margin-bottom: 10px;">
+              <span id="detailId" class="pill"></span>
+              <span id="detailStatus" class="badge"></span>
+              <span id="detailPriority" class="badge"></span>
+            </div>
+            <h3 id="detailName" style="margin: 6px 0 10px;"></h3>
+            <div class="muted">Client: <span id="detailClient"></span> • Date: <span id="detailDate"></span></div>
+            <p id="detailDescription" style="white-space: pre-wrap; line-height: 1.5; margin-top: 14px;"></p>
+          </div>
+          <div>
+            <div id="detailImageWrap" style="display:none;">
+              <img id="detailImage" alt="screenshot" style="max-width: 100%; border-radius: 10px; border: 1px solid var(--chip-border);" />
+              <div class="hint" style="margin-top: 6px;">Right–click to save the image.</div>
+            </div>
+            <div class="chips" style="margin-top: 10px;">
+              <button class="btn btn-ghost" id="btnEdit">Edit</button>
+              <button class="btn" id="btnChangeStatus">Advance status</button>
+            </div>
+            <div class="hint" style="margin-top: 8px;">Last updated: <span id="detailUpdatedAt"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="hint">Deep link: <a class="muted-link" id="detailPermalink" href="#">copy link</a></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+    const fmtDate = (iso) => {
+      if (!iso) return "";
+      try {
+        const d = new Date(iso + 'T00:00:00');
+        return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      } catch { return iso; }
+    };
+    const nowISO = () => new Date().toISOString();
+    const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+    // Compress an image file to dataURL (JPEG) to keep storage small
+    async function fileToDataURLCompressed(file, maxW = 1400, maxH = 900, quality = 0.85) {
+      if (!file) return null;
+      const img = new Image();
+      const dataURL = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = dataURL;
+      });
+      // draw on canvas
+      const canvas = document.createElement('canvas');
+      let { width, height } = img;
+      const ratio = Math.min(maxW / width, maxH / height, 1);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    // ---------- Storage Layer ----------
+    const STORE_KEY = 'mini-bug-tracker:v1';
+    const ID_KEY = 'mini-bug-tracker:lastId';
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+    function saveStore(data) {
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    }
+    function nextId() {
+      const last = parseInt(localStorage.getItem(ID_KEY) || '0', 10) + 1;
+      localStorage.setItem(ID_KEY, String(last));
+      return 'ISS-' + String(last).padStart(4, '0');
+    }
+
+    // ---------- App State ----------
+    let state = {
+      items: loadStore(),
+      filters: { q: '', status: '', priority: '', sortBy: 'updatedAt' },
+      selectedId: null
+    };
+
+    // ---------- Rendering ----------
+    function priorityBadge(p) {
+      const cls = 'badge priority-' + (p || '').replace(' ', '');
+      return `<span class="${cls}">${p || '-'}</span>`;
+    }
+    function statusBadge(s) {
+      const cls = 'badge status-' + (s || '').replace(' ', '').replace('-', '');
+      return `<span class="${cls}">${s || '-'}</span>`;
+    }
+    function hasAttachment(it) { return !!it.screenshot; }
+
+    function renderTable() {
+      const tbody = $('#issuesTbody');
+      tbody.innerHTML = '';
+      const { q, status, priority, sortBy } = state.filters;
+      const qlc = (q||'').trim().toLowerCase();
+      const filtered = state.items
+        .filter(it => !status || it.status === status)
+        .filter(it => !priority || it.priority === priority)
+        .filter(it => {
+          if (!qlc) return true;
+          return [it.name, it.description, it.client].some(f => (f||'').toLowerCase().includes(qlc));
+        })
+        .sort((a,b) => {
+          if (sortBy === 'date') return (b.date || '').localeCompare(a.date || '');
+          if (sortBy === 'priority') return ['Low','Medium','High','Urgent'].indexOf(b.priority) - ['Low','Medium','High','Urgent'].indexOf(a.priority);
+          if (sortBy === 'status') return (a.status||'').localeCompare(b.status||'');
+          if (sortBy === 'client') return (a.client||'').localeCompare(b.client||'');
+          // default updatedAt desc
+          return (b.updatedAt||'').localeCompare(a.updatedAt||'');
+        });
+      $('#emptyState').style.display = filtered.length ? 'none' : 'block';
+
+      for (const it of filtered) {
+        const tr = document.createElement('tr');
+        tr.dataset.id = it.id;
+        tr.innerHTML = `
+          <td class="tight">${it.id}</td>
+          <td>${escapeHTML(it.name || '')}</td>
+          <td>${escapeHTML(it.client || '')}</td>
+          <td class="tight">${priorityBadge(it.priority)}</td>
+          <td class="tight">${statusBadge(it.status)}</td>
+          <td class="tight">${fmtDate(it.date)}</td>
+          <td class="tight">${hasAttachment(it) ? '📎' : ''}</td>
+        `;
+        tr.addEventListener('click', () => openDetail(it.id));
+        tbody.appendChild(tr);
+      }
+    }
+
+    function escapeHTML(str) {
+      return (str||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+    }
+
+    // ---------- Form Handling ----------
+    function resetForm() {
+      $('#issueId').value = '';
+      $('#name').value = '';
+      $('#description').value = '';
+      $('#client').value = '';
+      $('#date').value = new Date().toISOString().slice(0,10);
+      $('#priority').value = 'Medium';
+      $('#status').value = 'Open';
+      $('#screenshot').value = '';
+      $('#imgPreview').src = '';
+      $('#filePreview').style.display = 'none';
+      $('#formTitle').textContent = 'Add a new issue';
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const idExisting = $('#issueId').value || null;
+      const name = $('#name').value.trim();
+      if (!name) { alert('Title is required.'); return; }
+      const description = $('#description').value.trim();
+      const client = $('#client').value.trim();
+      const date = $('#date').value || new Date().toISOString().slice(0,10);
+      const priority = $('#priority').value;
+      const status = $('#status').value;
+      let screenshotData = null;
+      const file = $('#screenshot').files[0];
+      if (file) {
+        try {
+          screenshotData = await fileToDataURLCompressed(file, 1400, 900, 0.8);
+        } catch (err) {
+          console.error('Image compression failed', err);
+        }
+      } else if (idExisting) {
+        // keep old image if editing and nothing uploaded
+        const existing = state.items.find(i => i.id === idExisting);
+        screenshotData = existing ? existing.screenshot : null;
+      }
+
+      if (idExisting) {
+        // update
+        const idx = state.items.findIndex(i => i.id === idExisting);
+        if (idx !== -1) {
+          state.items[idx] = {
+            ...state.items[idx],
+            name, description, client, date, priority, status,
+            screenshot: screenshotData,
+            updatedAt: nowISO()
+          };
+        }
+      } else {
+        // create
+        const id = nextId();
+        state.items.unshift({
+          id, name, description, client, date, priority, status,
+          screenshot: screenshotData,
+          createdAt: nowISO(),
+          updatedAt: nowISO()
+        });
+      }
+      saveStore(state.items);
+      renderTable();
+      resetForm();
+    }
+
+    // ---------- Detail Modal ----------
+    function openDetail(id) {
+      const it = state.items.find(i => i.id === id);
+      if (!it) return;
+      state.selectedId = id;
+      $('#detailTitle').textContent = it.name || '(untitled)';
+      $('#detailName').textContent = it.name || '(untitled)';
+      $('#detailId').textContent = it.id;
+      $('#detailClient').textContent = it.client || '—';
+      $('#detailDate').textContent = fmtDate(it.date);
+      $('#detailDescription').textContent = it.description || '';
+      $('#detailStatus').className = 'badge status-' + (it.status || '').replace(' ', '').replace('-', '');
+      $('#detailStatus').textContent = it.status || '-';
+      $('#detailPriority').className = 'badge priority-' + (it.priority || '').replace(' ', '');
+      $('#detailPriority').textContent = it.priority || '-';
+      $('#detailUpdatedAt').textContent = new Date(it.updatedAt || it.createdAt || Date.now()).toLocaleString();
+      if (it.screenshot) {
+        $('#detailImage').src = it.screenshot;
+        $('#detailImageWrap').style.display = 'block';
+      } else {
+        $('#detailImageWrap').style.display = 'none';
+      }
+      // permalink
+      const url = new URL(window.location.href);
+      url.hash = '#' + encodeURIComponent(it.id);
+      $('#detailPermalink').href = url.toString();
+
+      $('#detailModal').classList.add('open');
+    }
+    function closeDetail() {
+      $('#detailModal').classList.remove('open');
+      // do not clear hash; let user share link
+    }
+
+    function editSelected() {
+      const it = state.items.find(i => i.id === state.selectedId);
+      if (!it) return;
+      $('#issueId').value = it.id;
+      $('#name').value = it.name || '';
+      $('#description').value = it.description || '';
+      $('#client').value = it.client || '';
+      $('#date').value = it.date || new Date().toISOString().slice(0,10);
+      $('#priority').value = it.priority || 'Medium';
+      $('#status').value = it.status || 'Open';
+      if (it.screenshot) {
+        $('#imgPreview').src = it.screenshot;
+        $('#filePreview').style.display = 'flex';
+      } else {
+        $('#imgPreview').src = '';
+        $('#filePreview').style.display = 'none';
+      }
+      $('#formTitle').textContent = 'Edit issue ' + it.id;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      closeDetail();
+    }
+
+    function duplicateSelected() {
+      const it = state.items.find(i => i.id === state.selectedId);
+      if (!it) return;
+      const newId = nextId();
+      state.items.unshift({
+        ...it,
+        id: newId,
+        name: it.name + ' (copy)',
+        createdAt: nowISO(),
+        updatedAt: nowISO()
+      });
+      saveStore(state.items);
+      renderTable();
+      openDetail(newId);
+    }
+
+    function deleteSelected() {
+      const it = state.items.find(i => i.id === state.selectedId);
+      if (!it) return;
+      if (!confirm('Delete ' + it.id + ' permanently?')) return;
+      state.items = state.items.filter(i => i.id !== it.id);
+      saveStore(state.items);
+      renderTable();
+      closeDetail();
+    }
+
+    function advanceStatusSelected() {
+      const order = ['Open', 'In Progress', 'Blocked', 'Resolved', 'Closed'];
+      const it = state.items.find(i => i.id === state.selectedId);
+      if (!it) return;
+      const idx = Math.max(0, order.indexOf(it.status));
+      const next = order[clamp(idx + 1, 0, order.length - 1)];
+      it.status = next;
+      it.updatedAt = nowISO();
+      saveStore(state.items);
+      renderTable();
+      openDetail(it.id);
+    }
+
+    // ---------- Export / Import ----------
+    function download(filename, content, mime='application/octet-stream') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+    }
+
+    function exportJSON() {
+      const payload = { exportedAt: nowISO(), items: state.items };
+      download('issues.json', JSON.stringify(payload, null, 2), 'application/json');
+    }
+
+    function csvEscape(val) {
+      if (val == null) return '';
+      const s = String(val).replace(/\r?\n/g, ' ');
+      if (/[",]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+    function exportCSV() {
+      const headers = ['ID','Title','Client','Priority','Status','Date','Description','Has Screenshot'];
+      const rows = state.items.map(it => [
+        it.id, it.name, it.client, it.priority, it.status, it.date, it.description, it.screenshot ? 'yes' : 'no'
+      ]);
+      const csv = [headers, ...rows].map(r => r.map(csvEscape).join(',')).join('\\n');
+      download('issues.csv', csv, 'text/csv');
+    }
+
+    function importJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data)) {
+            state.items = data;
+          } else if (data && Array.isArray(data.items)) {
+            state.items = data.items;
+          } else {
+            alert('Invalid file format.');
+            return;
+          }
+          saveStore(state.items);
+          renderTable();
+          alert('Import complete: ' + state.items.length + ' issues.');
+        } catch (e) {
+          console.error(e);
+          alert('Import failed: ' + e.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ---------- Event Wiring ----------
+    function wireEvents() {
+      $('#btnNew').addEventListener('click', () => { resetForm(); $('#name').focus(); });
+      $('#btnReset').addEventListener('click', resetForm);
+      $('#issueForm').addEventListener('submit', handleFormSubmit);
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { $('#issueForm').requestSubmit(); }
+        if (e.key === 'Escape') { closeDetail(); }
+      });
+
+      $('#screenshot').addEventListener('change', () => {
+        const file = $('#screenshot').files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = e => { $('#imgPreview').src = e.target.result; $('#filePreview').style.display = 'flex'; };
+          reader.readAsDataURL(file);
+        }
+      });
+      $('#btnRemoveScreenshot').addEventListener('click', () => {
+        $('#screenshot').value = '';
+        $('#imgPreview').src = '';
+        $('#filePreview').style.display = 'none';
+      });
+
+      $('#search').addEventListener('input', (e) => { state.filters.q = e.target.value; renderTable(); });
+      $('#filterStatus').addEventListener('change', (e) => { state.filters.status = e.target.value; renderTable(); });
+      $('#filterPriority').addEventListener('change', (e) => { state.filters.priority = e.target.value; renderTable(); });
+      $('#sortBy').addEventListener('change', (e) => { state.filters.sortBy = e.target.value; renderTable(); });
+
+      $('#btnCloseModal').addEventListener('click', closeDetail);
+      $('#btnEdit').addEventListener('click', editSelected);
+      $('#btnDuplicate').addEventListener('click', duplicateSelected);
+      $('#btnDelete').addEventListener('click', deleteSelected);
+      $('#btnChangeStatus').addEventListener('click', advanceStatusSelected);
+
+      $('#btnExportJSON').addEventListener('click', exportJSON);
+      $('#btnExportCSV').addEventListener('click', exportCSV);
+      $('#btnImport').addEventListener('click', () => $('#importFile').click());
+      $('#importFile').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) importJSON(e.target.files[0]);
+        e.target.value = '';
+      });
+      $('#btnClear').addEventListener('click', () => {
+        if (confirm('This will clear all locally saved issues. Continue?')) {
+          localStorage.removeItem(STORE_KEY);
+          localStorage.removeItem(ID_KEY);
+          state.items = [];
+          renderTable();
+          alert('Cleared.');
+        }
+      });
+      $('#addDemo').addEventListener('click', (e) => {
+        e.preventDefault();
+        addDemoData();
+      });
+
+      // open detail by hash
+      window.addEventListener('hashchange', () => {
+        const id = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+        if (!id) return;
+        const it = state.items.find(i => i.id === id);
+        if (it) openDetail(id);
+      });
+    }
+
+    function addDemoData() {
+      const demo = [
+        {
+          id: nextId(),
+          name: 'PDF field mapping: Invoice total misread',
+          description: 'For client ACME, some invoices with thousands separators are parsed incorrectly. Total 1,234.56 becomes 123456. Repro: upload sample-0312.pdf. Expect numeric normalization.',
+          client: 'ACME',
+          date: new Date().toISOString().slice(0,10),
+          priority: 'High',
+          status: 'Open',
+          screenshot: null,
+          createdAt: nowISO(),
+          updatedAt: nowISO()
+        },
+        {
+          id: nextId(),
+          name: 'Uploader rejects valid PDF',
+          description: 'Uploader throws "invalid file" for PDF version 1.7. Seen on several customs declarations.',
+          client: 'Globex',
+          date: new Date().toISOString().slice(0,10),
+          priority: 'Medium',
+          status: 'In Progress',
+          screenshot: null,
+          createdAt: nowISO(),
+          updatedAt: nowISO()
+        },
+        {
+          id: nextId(),
+          name: 'UI: Date picker off by one day',
+          description: 'Timezone issue causes date to shift when saving and reloading.',
+          client: 'In-house',
+          date: new Date().toISOString().slice(0,10),
+          priority: 'Low',
+          status: 'Resolved',
+          screenshot: null,
+          createdAt: nowISO(),
+          updatedAt: nowISO()
+        }
+      ];
+      state.items = [...demo, ...state.items];
+      saveStore(state.items);
+      renderTable();
+    }
+
+    // ---------- Init ----------
+    (function init() {
+      // default date
+      $('#date').value = new Date().toISOString().slice(0,10);
+      wireEvents();
+      renderTable();
+      resetForm();
+      // handle permalink on load
+      const id = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+      if (id) {
+        const it = state.items.find(i => i.id === id);
+        if (it) openDetail(id);
+      }
+    })();
+  </script>
+</body>
+</html>
